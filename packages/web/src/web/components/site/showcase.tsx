@@ -8,7 +8,6 @@ import { site as brand, whatsappLink } from "../../lib/site";
 import { filterProperties, hasAnyFilter, useSearch } from "./search-store";
 import { isSold } from "../../lib/property-sold";
 import { SoldRibbon, SoldSimilarCta } from "./sold-ribbon";
-import { PropertyCoverInfo } from "./property-cover-info";
 
 const statusLabel: Record<string, string> = {
   disponivel: "Disponível",
@@ -110,7 +109,6 @@ export function Showcase() {
                 decoding="async"
                 className="aspect-square w-full object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.05]"
               />
-              <PropertyCoverInfo property={property} />
               {isSold(property.status) ? (
                 <SoldRibbon size="card" />
               ) : (
