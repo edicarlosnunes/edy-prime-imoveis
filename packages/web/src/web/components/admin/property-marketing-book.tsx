@@ -322,40 +322,9 @@ export function PropertyMarketingBook({ propertyId }: { propertyId: number | nul
   async function buildCoverCanvas() {
     if (customCoverUrl) return buildSocialPhotoCanvas(customCoverUrl);
     if (!primary?.url || !property) throw new Error("Cadastre ao menos uma foto para gerar a capa premium.");
-    // Campanhas usam a arte pronta, sem títulos, preços, metragem ou legendas sobre ela.
-    if (isCampaign) return buildSocialPhotoCanvas(primary.url);
-    const image = await loadImage(primary.url);
-    const canvas = document.createElement("canvas");
-    canvas.width = 1080;
-    canvas.height = 1080;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Seu navegador não conseguiu preparar a capa.");
-    cropImage(ctx, image, 1080, 1080);
-    const gradient = ctx.createLinearGradient(0, 330, 0, 1080);
-    gradient.addColorStop(0, "rgba(0,0,0,0.02)");
-    gradient.addColorStop(0.52, theme.overlay);
-    gradient.addColorStop(1, theme.coverBottom);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 1080, 1080);
-    ctx.shadowColor = "rgba(0,0,0,.8)";
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 2;
-    ctx.fillStyle = theme.ink;
-    ctx.font = "700 57px Arial";
-    wrapText(ctx, headline, 64, 710, 900, 66, 3);
-    if (previousPriceText) {
-      ctx.fillStyle = theme.ink;
-      ctx.font = "500 28px Arial";
-      ctx.fillText(`De ${previousPriceText}`, 64, 879);
-    }
-    ctx.fillStyle = theme.accent;
-    ctx.font = "700 43px Arial";
-    ctx.fillText(`${previousPriceText ? "Por " : ""}${priceText}`, 64, 930);
-    ctx.fillStyle = theme.ink;
-    ctx.font = "500 27px Arial";
-    if (location) ctx.fillText(location, 64, 980);
-    if (info) ctx.fillText(info, 64, 1025);
-    return canvas;
+    // A capa já pode trazer sua própria arte; não sobrepor textos automáticos.
+    // Mantém a mesma conversão quadrada usada nas capas personalizadas e campanhas.
+    return buildSocialPhotoCanvas(primary.url);
   }
 
   async function buildCtaCanvas(youtube = false) {
@@ -768,17 +737,13 @@ export function PropertyMarketingBook({ propertyId }: { propertyId: number | nul
 
         <div>
           <div className="relative aspect-square overflow-hidden rounded-[12px] border border-line" style={{ background: theme.surface }}>
-            {customCoverUrl || isCampaign ? (
-              <img src={customCoverUrl || primary?.url} alt={isCampaign ? "Arte da campanha sem sobreposições" : "Capa personalizada do Book"} className="absolute inset-0 h-full w-full object-cover" />
-            ) : (
-              <>
-                {primary?.url && <img src={primary.url} alt="Prévia da capa premium" className="absolute inset-0 h-full w-full object-cover" />}
-                <div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, transparent 25%, ${theme.overlay} 62%, ${theme.coverBottom} 100%)` }} />
-
-                <div className="absolute inset-x-0 bottom-0 p-6" style={{ color: theme.ink, textShadow: "0 2px 6px rgba(0,0,0,.8)" }}><h4 className="max-w-[92%] text-2xl font-semibold leading-tight sm:text-3xl">{headline}</h4>{previousPriceText && <p className="mt-3 text-sm">De <span className="line-through">{previousPriceText}</span></p>}<p className={`${previousPriceText ? "mt-1" : "mt-4"} text-xl font-semibold`} style={{ color: theme.accent }}>{previousPriceText ? "Por " : ""}{priceText}</p><p className="mt-2 text-xs">{location}</p><p className="mt-1 text-xs">{info}</p></div>
-              </>
+            {(customCoverUrl || primary?.url) && (
+              <img
+                src={customCoverUrl || primary?.url}
+                alt={customCoverUrl ? "Capa personalizada do Book" : isCampaign ? "Arte da campanha sem sobreposições" : "Prévia da capa sem sobreposições"}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
             )}
-            {customCoverUrl && <span className="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.08em] text-white">Capa personalizada</span>}
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-[10px] text-muted">Saída para redes: JPEG 1080×1080. A galeria original permanece intacta.</p>
@@ -800,7 +765,8 @@ export function PropertyMarketingBook({ propertyId }: { propertyId: number | nul
             <div className="relative aspect-square overflow-hidden rounded-[12px] border border-line bg-black">
               {currentDemo.kind === "cover" && (
                 <button type="button" className="absolute inset-0 block h-full w-full text-left" onClick={() => shortReady && setDemoIndex(1)}>
-                  {customCoverUrl || isCampaign ? <img src={customCoverUrl || primary.url} alt={isCampaign ? "Arte original da campanha" : "Capa personalizada"} className="absolute inset-0 h-full w-full object-cover" /> : <><img src={primary.url} alt="Capa premium" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0" style={{ background: `linear-gradient(to bottom, transparent 25%, ${theme.overlay} 62%, ${theme.coverBottom} 100%)` }} />{shortReady && <YoutubePlayBadge large />}<div className="absolute inset-x-0 bottom-0 p-6" style={{ color: theme.ink, textShadow: "0 2px 6px rgba(0,0,0,.8)" }}><h4 className="text-3xl font-semibold leading-tight">{headline}</h4>{previousPriceText && <p className="mt-3 text-sm">De <span className="line-through">{previousPriceText}</span></p>}<p className={`${previousPriceText ? "mt-1" : "mt-4"} text-xl font-semibold`} style={{ color: theme.accent }}>{previousPriceText ? "Por " : ""}{priceText}</p><p className="mt-2 text-xs">{location}</p><p className="mt-1 text-xs">{info}</p></div></>}
+                   <img src={customCoverUrl || primary.url} alt={customCoverUrl ? "Capa personalizada" : "Capa do Book sem sobreposições"} className="absolute inset-0 h-full w-full object-cover" />
+                   {!customCoverUrl && !isCampaign && shortReady && <YoutubePlayBadge large />}
                 </button>
               )}
               {currentDemo.kind === "video" && <video src={currentDemo.url} className="h-full w-full object-contain" controls autoPlay playsInline onEnded={() => setDemoIndex((current) => Math.min(demoSteps.length - 1, current + 1))} />}
